@@ -19,7 +19,7 @@ moment.
 
 ### 2. Deploy
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/YOUR-ORG/dmdrop)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sumandev911/dmdrop)
 
 Sign in to Cloudflare (free), and it will create everything for you — the app,
 the database, the queue, the scheduled job. When it asks for secrets, paste the
