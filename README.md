@@ -17,7 +17,21 @@ Open **https://connect.dmdrop.in/keys** and keep that tab open. It generates two
 secret values in your own browser — we never see them. You will paste them in a
 moment.
 
-### 2. Deploy
+### 2. Sign in first — this matters
+
+Before you tap anything, open these two and sign in (or create free accounts):
+
+- **https://dash.cloudflare.com**
+- **https://github.com**
+
+Do this **first**, in the same browser. If you are not already signed in, the
+deploy page sends you off to log in and comes back having forgotten what you
+were doing — on a phone especially. Signing in beforehand avoids that entirely.
+
+GitHub is needed because Cloudflare copies the code into your own account. You
+will not have to use GitHub for anything afterwards.
+
+### 3. Deploy
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sumandev911/dmdrop)
 
@@ -33,7 +47,7 @@ two values from step 1:
 **Save both somewhere safe** before you continue — a password manager, or a
 note. You will not be shown them again.
 
-### 3. Open your instance
+### 4. Open your instance
 
 Cloudflare gives you an address ending in `.workers.dev`. Open it. The setup
 wizard takes it from there: choose a password, then connect Instagram.
@@ -46,7 +60,7 @@ Connecting has two options and the first one takes about thirty seconds:
 
 You can switch between them later without losing anything.
 
-### 4. Enter your licence key
+### 5. Enter your licence key
 
 Settings → Licence → paste the key from your purchase email.
 
