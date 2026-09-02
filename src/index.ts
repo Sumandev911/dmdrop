@@ -29,6 +29,7 @@ import {
   switchToOwnApp,
   brokerUrl,
   connectError,
+  brokerConnectDone,
 } from "./routes/broker";
 import {
   handleDeauthorize,
@@ -152,6 +153,11 @@ export default {
           ? await receiveBrokerToken(env, request)
           : new Response("Method not allowed", { status: 405 });
       }
+
+      // Where the broker returns the browser after Instagram. Public because no
+      // session survives the round trip through instagram.com in every browser,
+      // and it reveals nothing — it only chooses which of our own pages to show.
+      if (path === "/connect/dmdrop/done") return await brokerConnectDone(env, request);
 
       if (path === "/connect/dmdrop/revoked") {
         return request.method === "POST"

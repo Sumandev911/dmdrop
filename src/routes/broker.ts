@@ -52,6 +52,11 @@ const CONNECT_ERROR: Record<string, string> = {
     "The dmdrop relay would not accept that licence key. Check it, or connect with your own Meta app instead.",
   unreachable:
     "Could not reach the dmdrop relay just now. Try again in a moment, or connect with your own Meta app.",
+  // Reported by the broker after Instagram has had its turn.
+  cancelled: "Instagram sign-in was cancelled. Nothing changed — press Connect again when you are ready.",
+  failed:
+    "Instagram approved the connection but the token could not be collected. Try once more; if it keeps happening, connect with your own Meta app.",
+  expired: "That connect link had gone stale. Press Connect again to start a fresh one.",
 };
 
 export function connectError(request: Request): string {
@@ -287,4 +292,32 @@ export async function receiveRevocation(env: Env, request: Request): Promise<Res
   return new Response(JSON.stringify({ ok: true }), {
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/**
+ * Where the broker sends the browser once Instagram is done.
+ *
+ * The broker cannot know whether this instance has finished its wizard, and it
+ * guessed wrong: it redirected to /settings, which the setup gate bounces to
+ * /setup, dropping the reason. So a first-time customer who had just approved
+ * the app on Instagram was returned to the same wizard screen with nothing said
+ * either way — success and failure looked identical, and identical to not
+ * having pressed the button at all.
+ *
+ * One public landing route, and the instance decides for itself.
+ */
+export async function brokerConnectDone(env: Env, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const reason = url.searchParams.get("connect") ?? "";
+  const complete = (await setupState(env)).complete;
+
+  // Anything the broker did not name is treated as success, because the only
+  // way here without a reason is the happy path.
+  if (!(reason in CONNECT_ERROR)) {
+    return Response.redirect(`${url.origin}/${complete ? "?connected=1" : "setup"}`, 302);
+  }
+  return Response.redirect(
+    `${url.origin}/${complete ? "settings" : "setup"}?connect=${encodeURIComponent(reason)}`,
+    302,
+  );
 }
