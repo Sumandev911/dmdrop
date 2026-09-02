@@ -27,6 +27,7 @@ import {
   saveMetaCredentials,
   setupState,
   ensureVerifyToken,
+  licenceKey,
   type SetupState,
 } from "../lib/config";
 import type { Session } from "../lib/session";
@@ -118,7 +119,7 @@ export async function renderSetup(
     step === 1
       ? step1()
       : step === 2
-        ? step2(origin, session!, await ensureVerifyToken(env))
+        ? step2(origin, session!, await ensureVerifyToken(env), Boolean(await licenceKey(env)))
         : step === 3
           ? step3(session!)
           : step4();
@@ -176,7 +177,7 @@ function step1() {
   `;
 }
 
-function step2(origin: string, session: Session, verifyToken: string) {
+function step2(origin: string, session: Session, verifyToken: string, hasLicence: boolean) {
   return html`
     <div class="lede-l">
       <h1>Connect Instagram</h1>
@@ -198,10 +199,26 @@ function step2(origin: string, session: Session, verifyToken: string) {
           </div>
         </div>
       </div>
-      <form method="post" action="/connect/dmdrop/start" class="mt-12">
-        ${csrfField(session.csrf)}
-        <button type="submit" class="block">Connect with dmdrop</button>
-      </form>
+      ${
+        hasLicence
+          ? html`<form method="post" action="/connect/dmdrop/start" class="mt-12">
+              ${csrfField(session.csrf)}
+              <button type="submit" class="block">Connect with dmdrop</button>
+            </form>`
+          : /*
+             * Without a licence the broker refuses to register this instance,
+             * so offering the button here would only produce a redirect back to
+             * this page. Ask for the key instead — it is the same field that
+             * lives in Settings, which the setup gate has not unlocked yet.
+             */
+            html`<form method="post" action="/setup/licence" class="mt-12">
+              ${csrfField(session.csrf)}
+              <label for="lic">Licence key<span class="hint">In your purchase email.</span></label>
+              <input type="text" id="lic" name="licence_key" class="mono"
+                     placeholder="DD1...." autocomplete="off" required>
+              <p class="mt-14"><button type="submit" class="block">Save licence and continue</button></p>
+            </form>`
+      }
     </div>
 
     <div class="card">

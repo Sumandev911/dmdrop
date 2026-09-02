@@ -28,6 +28,7 @@ import {
   receiveRevocation,
   switchToOwnApp,
   brokerUrl,
+  connectError,
 } from "./routes/broker";
 import {
   handleDeauthorize,
@@ -286,12 +287,19 @@ async function route(
   if (path === "/logout") return handleLogout();
 
   // --- Setup --------------------------------------------------------------
-  if (path === "/setup") return renderSetup(env, request, nonce, session);
+  if (path === "/setup") return renderSetup(env, request, nonce, session, "", connectError(request));
 
   if (path === "/setup/password" && post) {
     const error = await handleSetPassword(env, form!);
     if (error) return renderSetup(env, request, nonce, session, "", error);
     return redirect("/login");
+  }
+
+  // The licence lives in Settings, which the setup gate hides until setup is
+  // finished — and the one-tap connect needs it BEFORE then. Same handler.
+  if (path === "/setup/licence" && post) {
+    const error = await handleSaveLicence(env, form!);
+    return renderSetup(env, request, nonce, session, error ? "" : "Licence saved.", error ?? "");
   }
 
   if (path === "/setup/meta" && post) {
@@ -327,7 +335,8 @@ async function route(
   if (path === "/contacts.csv") return exportContacts(env);
 
   // --- Settings ------------------------------------------------------------
-  if (path === "/settings") return renderSettings(env, request, nonce, session!);
+  if (path === "/settings")
+    return renderSettings(env, request, nonce, session!, "", connectError(request));
 
   if (path === "/settings/meta" && post) {
     const error = await handleSaveMetaCredentials(env, form!);

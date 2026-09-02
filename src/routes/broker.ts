@@ -25,7 +25,7 @@
 import type { Env } from "../env";
 import { randomId, encryptToken, timingSafeEqual, hmacHex } from "../lib/crypto";
 import { getSetting, setSetting, getAccountByIgId, setAccountHealth } from "../lib/db";
-import { SETTING, licenceKey } from "../lib/config";
+import { SETTING, licenceKey, setupState } from "../lib/config";
 
 /** Where the broker lives. Overridable so a self-hoster can run their own. */
 export function brokerUrl(env: Env): string {
@@ -34,6 +34,40 @@ export function brokerUrl(env: Env): string {
 
 export async function connectMode(env: Env): Promise<"own" | "dmdrop"> {
   return (await getSetting(env, SETTING.connectMode)) === "dmdrop" ? "dmdrop" : "own";
+}
+
+/**
+ * Why a broker connect attempt stopped, phrased for the person who pressed it.
+ *
+ * These used to be silent: the handler redirected with `?connect=<reason>` and
+ * nothing anywhere read that parameter, so all three failures looked identical
+ * to a page that reloaded and did nothing. On a fresh install the reason is
+ * always `nolicence`, which meant the very first thing a new customer touched
+ * appeared to be broken.
+ */
+const CONNECT_ERROR: Record<string, string> = {
+  nolicence:
+    "Enter your licence key below first — the one-tap connection uses it to prove this copy was paid for.",
+  refused:
+    "The dmdrop relay would not accept that licence key. Check it, or connect with your own Meta app instead.",
+  unreachable:
+    "Could not reach the dmdrop relay just now. Try again in a moment, or connect with your own Meta app.",
+};
+
+export function connectError(request: Request): string {
+  return CONNECT_ERROR[new URL(request.url).searchParams.get("connect") ?? ""] ?? "";
+}
+
+/**
+ * Send the browser back to a page it is actually allowed to see.
+ *
+ * /settings sits behind the setup gate, so during first-run setup a redirect
+ * there is bounced to /setup and the query string is dropped on the way. That
+ * is the second half of the same silent failure.
+ */
+async function connectFailed(env: Env, origin: string, reason: string): Promise<Response> {
+  const where = (await setupState(env)).complete ? "settings" : "setup";
+  return Response.redirect(`${origin}/${where}?connect=${reason}`, 302);
 }
 
 /**
@@ -47,7 +81,7 @@ export async function startBrokerConnect(env: Env, request: Request): Promise<Re
   const key = (await licenceKey(env)) ?? "";
 
   if (!key) {
-    return Response.redirect(`${origin}/settings?connect=nolicence`, 302);
+    return connectFailed(env, origin, "nolicence");
   }
 
   let registration: { instance_id?: string; shared_secret?: string; error?: string };
@@ -61,11 +95,11 @@ export async function startBrokerConnect(env: Env, request: Request): Promise<Re
     registration = (await response.json()) as typeof registration;
     if (!response.ok || !registration.instance_id || !registration.shared_secret) {
       console.error("[broker] registration refused", response.status, registration.error);
-      return Response.redirect(`${origin}/settings?connect=refused`, 302);
+      return connectFailed(env, origin, "refused");
     }
   } catch (error) {
     console.error("[broker] registration failed", error);
-    return Response.redirect(`${origin}/settings?connect=unreachable`, 302);
+    return connectFailed(env, origin, "unreachable");
   }
 
   // A fresh nonce per attempt, checked when the token comes back. Without it a
