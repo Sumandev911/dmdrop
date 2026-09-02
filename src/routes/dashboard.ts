@@ -298,9 +298,15 @@ function healthBanner(account: AccountRow) {
     PERMISSION_REVOKED: "A required Instagram permission was removed. Reconnect to restore it.",
     NOT_PROFESSIONAL: "This account is no longer a Business or Creator account.",
   };
+  // Meta's own words go in too, never instead. Our explanation is a guess from
+  // a health code; the note is what the platform actually said. When the app
+  // itself is blocked at Meta's end, "reconnect" is wrong advice that a person
+  // can follow all day without getting anywhere — which is precisely what it
+  // cost us to learn.
   return html`<div class="notice bad">
     <strong>@${account.username} is paused.</strong>
-    ${explanation[account.health] ?? account.health_note ?? "Reconnect this account."}
+    ${explanation[account.health] ?? "Reconnect this account."}
+    ${account.health_note ? html`<span class="small muted">Instagram said: ${account.health_note}</span>` : raw("")}
     <a href="/settings">Fix it</a>
   </div>`;
 }
