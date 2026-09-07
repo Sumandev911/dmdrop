@@ -17,7 +17,7 @@ import { html, raw } from "../lib/html";
 import { layout, csrfField, notice, copyField, COPY_SCRIPT, icon } from "../lib/ui";
 import { listAccounts, setSetting, getSetting } from "../lib/db";
 import { SETTING, licenceKey, ensureVerifyToken, loadConfig, saveMetaCredentials } from "../lib/config";
-import { connectMode } from "./broker";
+import { connectMode, brokerEnabled } from "./broker";
 import { verifyLicence } from "../lib/license";
 import { hashPassword } from "../lib/crypto";
 import type { Session } from "../lib/session";
@@ -88,7 +88,13 @@ export async function renderSettings(
     </div>
 
     ${
-      mode === "own"
+      /*
+       * Offered only while the one-tap path can actually complete. The escape
+       * hatch below — switching an existing dmdrop-mode instance back to its
+       * own Meta app — is never hidden, because someone already on that path
+       * must always be able to leave it.
+       */
+      mode === "own" && brokerEnabled(env)
         ? html`<div class="card">
             <span class="overline">Easier connection</span>
             <p class="small mt-0">

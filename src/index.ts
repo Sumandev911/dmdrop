@@ -30,6 +30,7 @@ import {
   brokerUrl,
   connectError,
   brokerConnectDone,
+  brokerEnabled,
 } from "./routes/broker";
 import {
   handleDeauthorize,
@@ -317,7 +318,14 @@ async function route(
 
   // --- Instagram connect ---------------------------------------------------
   if (path === "/connect/start" && post) return startConnect(env, request, session!, nonce);
-  if (path === "/connect/dmdrop/start" && post) return startBrokerConnect(env, request);
+  // Guarded as well as hidden. The UI stops offering this when the flag is off,
+  // but a bookmark or a stale tab should not walk into a path that cannot
+  // complete.
+  if (path === "/connect/dmdrop/start" && post) {
+    return brokerEnabled(env)
+      ? startBrokerConnect(env, request)
+      : redirect("/settings");
+  }
 
   if (path === "/settings/own-app" && post) {
     await switchToOwnApp(env);

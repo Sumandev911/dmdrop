@@ -17,6 +17,8 @@ export interface Env {
   // Vars
   /** The easy-connect broker. Overridable so a self-hoster can run their own. */
   BROKER_URL?: string;
+  /** "1" shows the one-tap connect path. Anything else hides it. */
+  BROKER_ENABLED?: string;
   IG_GRAPH_VERSION: string;
   IG_PRIVATE_REPLY_HOURLY_CAP: string;
   MONTHLY_SEND_CAP: string;

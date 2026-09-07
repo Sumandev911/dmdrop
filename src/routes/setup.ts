@@ -31,6 +31,7 @@ import {
   type SetupState,
 } from "../lib/config";
 import type { Session } from "../lib/session";
+import { brokerEnabled } from "./broker";
 
 /** Named steps, so a half-finished setup says where it stopped. */
 function progress(step: number): ReturnType<typeof html> {
@@ -119,7 +120,7 @@ export async function renderSetup(
     step === 1
       ? step1()
       : step === 2
-        ? step2(origin, session!, await ensureVerifyToken(env), Boolean(await licenceKey(env)))
+        ? step2(origin, session!, await ensureVerifyToken(env), Boolean(await licenceKey(env)), brokerEnabled(env))
         : step === 3
           ? step3(session!)
           : step4();
@@ -177,57 +178,87 @@ function step1() {
   `;
 }
 
-function step2(origin: string, session: Session, verifyToken: string, hasLicence: boolean) {
+function step2(
+  origin: string,
+  session: Session,
+  verifyToken: string,
+  hasLicence: boolean,
+  brokerOn: boolean,
+) {
   return html`
     <div class="lede-l">
       <h1>Connect Instagram</h1>
-      <p>Two ways. Pick either — you can change your mind later without losing
-         anything.</p>
+      <p>
+        ${
+          brokerOn
+            ? "Two ways. Pick either — you can change your mind later without losing anything."
+            : "This is the one part that needs a computer, and about fifteen minutes of it. Everything afterwards happens on your phone."
+        }
+      </p>
     </div>
 
-    <div class="card">
-      <span class="overline">The quick way</span>
-      <div class="tile">
-        <span class="ic">${icon("bolt", 20)}</span>
-        <div class="grow">
-          <div class="title">Connect with dmdrop</div>
-          <div class="sub">
-            About 30 seconds. No Meta developer account, no console. Your
-            comments and DMs reach you through our relay, and everything else —
-            your automations, your contacts, your link clicks, your Instagram
-            token — stays on this instance.
-          </div>
-        </div>
-      </div>
-      ${
-        hasLicence
-          ? html`<form method="post" action="/connect/dmdrop/start" class="mt-12">
-              ${csrfField(session.csrf)}
-              <button type="submit" class="block">Connect with dmdrop</button>
-            </form>`
-          : /*
-             * Without a licence the broker refuses to register this instance,
-             * so offering the button here would only produce a redirect back to
-             * this page. Ask for the key instead — it is the same field that
-             * lives in Settings, which the setup gate has not unlocked yet.
-             */
-            html`<form method="post" action="/setup/licence" class="mt-12">
+    ${
+      /*
+       * The licence used to live inside the one-tap card, which meant hiding
+       * that card hid the only place to enter a key. It is the product key
+       * either way, so it stands on its own.
+       */
+      hasLicence
+        ? raw("")
+        : html`<div class="card">
+            <span class="overline">Licence</span>
+            <form method="post" action="/setup/licence" class="mt-12">
               ${csrfField(session.csrf)}
               <label for="lic">Licence key<span class="hint">In your purchase email.</span></label>
               <input type="text" id="lic" name="licence_key" class="mono"
                      placeholder="DD1...." autocomplete="off" required>
               <p class="mt-14"><button type="submit" class="block">Save licence and continue</button></p>
-            </form>`
-      }
-    </div>
+            </form>
+          </div>`
+    }
+
+    ${
+      /*
+       * One-tap connect, hidden unless BROKER_ENABLED is set.
+       *
+       * Our relay app holds Standard access, which Meta limits to accounts with
+       * a role on the app. A customer tapping this would authorise on Instagram
+       * and then have every API call for their account refused — a dead end
+       * that looks like a bug. Advanced access needs business verification and
+       * Tech Provider review; the flag flips back on the day that lands, and
+       * every route behind it is still here and still tested.
+       */
+      brokerOn && hasLicence
+        ? html`<div class="card">
+            <span class="overline">The quick way</span>
+            <div class="tile">
+              <span class="ic">${icon("bolt", 20)}</span>
+              <div class="grow">
+                <div class="title">Connect with dmdrop</div>
+                <div class="sub">
+                  About 30 seconds. No Meta developer account, no console. Your
+                  comments and DMs reach you through our relay, and everything
+                  else — your automations, your contacts, your link clicks, your
+                  Instagram token — stays on this instance.
+                </div>
+              </div>
+            </div>
+            <form method="post" action="/connect/dmdrop/start" class="mt-12">
+              ${csrfField(session.csrf)}
+              <button type="submit" class="block">Connect with dmdrop</button>
+            </form>
+          </div>`
+        : raw("")
+    }
 
     <div class="card">
-      <span class="overline">The independent way</span>
+      <span class="overline">${brokerOn ? "The independent way" : "What you are about to do"}</span>
       <p class="small muted mt-0">
-        About 15 minutes in Meta's console, and afterwards nothing of ours is in
-        the path at all — not even for incoming messages. Choose this if you
-        would rather depend on nobody, or if you are running this for clients.
-        The steps are below.
+        ${
+          brokerOn
+            ? raw("About 15 minutes in Meta's console, and afterwards nothing of ours is in the path at all — not even for incoming messages. Choose this if you would rather depend on nobody, or if you are running this for clients. The steps are below.")
+            : raw("You create your own app on Meta's developer site, then paste four values between it and this page. Afterwards nothing of ours sits in the path at all — not even for incoming messages — which is what makes this yours rather than rented.")
+        }
       </p>
     </div>
 

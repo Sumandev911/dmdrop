@@ -57,6 +57,10 @@ IG_GRAPH_VERSION = "v25.0"
 # The easy-connect broker. A self-hoster who wants no intermediary at all can
 # point this at their own, or simply use their own Meta app and never call it.
 BROKER_URL = "https://connect.dmdrop.in"
+# One-tap connect, off until the relay app is granted Advanced access by Meta.
+# Standard access only covers accounts holding a role on that app, so for a
+# customer the button authorises and then fails. Set to "1" to offer it again.
+BROKER_ENABLED = "0"
 # Records when a licence is first used, which is what makes the refund policy's
 # "full refund before activation" provable rather than arguable. Fire-and-forget
 # with a 3 second timeout — an instance whose owner blocks this keeps working.
